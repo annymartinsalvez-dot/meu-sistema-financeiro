@@ -724,43 +724,61 @@ function renderFuture(month,area){
  `).join("");
 }
 
-function renderTransactions(tx,active){
- const host=document.getElementById("transactions");
 
- const rows=tx.map(t=>({
-  date:t.date,
-  html:`
-   <div class="tx">
-    <div>
-     <strong>${escapeHtml(t.description)}</strong>
-     <small>${escapeHtml(t.category)} · ${escapeHtml(t.area)} · ${t.installmentCount>1?`Parcela ${t.installmentNumber}/${t.installmentCount} · `:""}${escapeHtml(t.payment)}</small>
-    </div>
-    <span class="amount ${t.type==="receita"?"plus":"minus"}">${t.type==="receita"?"+ ":"− "}${money(t.amount)}</span>
-   </div>`
- }));
+function removeTransaction(id,groupId){
+  if(!confirm("Deseja excluir esta movimentação? Se for parcelada, todas as parcelas desta compra serão excluídas."))return;
 
- active.forEach(c=>{
-  const paid=isPaid(c.id,document.getElementById("monthFilter").value);
-  rows.push({
-   date:"0000",
-   html:`
-    <div class="tx">
-     <div>
-      <strong>${escapeHtml(c.description)}</strong>
-      <small>${escapeHtml(c.category)} · ${escapeHtml(c.area)} · Conta fixa · ${paid?"Paga":"Pendente"}</small>
-     </div>
-     <span class="amount minus">${money(c.amount)}</span>
-    </div>`
-  });
- });
+  if(groupId){
+    data.transactions=data.transactions.filter(t=>t.groupId!==groupId);
+  }else{
+    data.transactions=data.transactions.filter(t=>t.id!==id);
+  }
 
- rows.sort((a,b)=>b.date.localeCompare(a.date));
-
- host.innerHTML=rows.length
-  ?rows.map(r=>r.html).join("")
-  :'<p class="empty">Nenhuma movimentação neste mês.</p>';
+  persist();
+  render();
 }
 
+function renderTransactions(tx,active){
+  const host=document.getElementById("transactions");
+
+  const rows=tx.map(t=>({
+    date:t.date,
+    html:`
+      <div class="tx">
+        <div>
+          <strong>${escapeHtml(t.description)}</strong>
+          <small>${escapeHtml(t.category)} · ${escapeHtml(t.area)} · ${t.installmentCount>1?`Parcela ${t.installmentNumber}/${t.installmentCount} · `:""}${escapeHtml(t.payment)}</small>
+        </div>
+        <div class="pay-actions">
+          <span class="amount ${t.type==="receita"?"plus":"minus"}">${t.type==="receita"?"+ ":"− "}${money(t.amount)}</span>
+          <button class="danger-btn" onclick="removeTransaction('${t.id}','${t.groupId||""}')">Excluir</button>
+        </div>
+      </div>`
+  }));
+
+  active.forEach(c=>{
+    const paid=isPaid(c.id,document.getElementById("monthFilter").value);
+    rows.push({
+      date:"0000",
+      html:`
+        <div class="tx">
+          <div>
+            <strong>${escapeHtml(c.description)}</strong>
+            <small>${escapeHtml(c.category)} · ${escapeHtml(c.area)} · Conta fixa · ${paid?"Paga":"Pendente"}</small>
+          </div>
+          <span class="amount minus">${money(c.amount)}</span>
+        </div>`
+    });
+  });
+
+  rows.sort((a,b)=>b.date.localeCompare(a.date));
+
+  host.innerHTML=rows.length
+    ?rows.map(r=>r.html).join("")
+    :'<p class="empty">Nenhuma movimentação neste mês.</p>';
+}
+
+ 
 document.getElementById("commitmentForm").addEventListener("submit",e=>{
  e.preventDefault();
 
