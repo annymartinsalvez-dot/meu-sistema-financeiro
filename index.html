@@ -973,9 +973,17 @@ onAuthStateChanged(auth, async (user) => {
       window.replaceFinanceData(snapshot.data());
       window.setCloudStatus("Dados carregados e sincronizados com o Firebase.");
     } else {
-      // Primeiro acesso: envia para a nuvem os dados que já estavam salvos neste navegador.
-      await window.saveFinanceToCloud(window.getFinanceData());
-      window.setCloudStatus("Primeiro acesso concluído. Os dados deste navegador foram enviados ao Firebase.");
+       // Primeiro acesso: cria um financeiro independente e vazio.
+  const dadosVazios = {
+    transactions: [],
+    budgets: [],
+    commitments: [],
+    payments: {}
+  };
+
+  window.replaceFinanceData(dadosVazios);
+  await window.saveFinanceToCloud(dadosVazios);
+  window.setCloudStatus("Novo sistema criado com dados vazios.");
     }
     appContent.style.display = "block";
     message.textContent = "Acesso autorizado e sincronizado.";
